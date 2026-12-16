@@ -892,6 +892,71 @@ export function projectAllocDetail(state: State, projectId: string) {
   };
 }
 
+export type WorkspaceContractOverview = {
+  totalProjects: number;
+  activeProjects: number;
+  totalContract: number;
+  totalAllocated: number;
+  totalRemaining: number;
+  totalHistoryCompleted: number;
+  totalPublished: number;
+  totalDraft: number;
+  allocatedRateBps: number;
+  remainingRateBps: number;
+};
+
+/**
+ * 汇总全工作区所有项目的合同总额、已分配总额（历史已完成 + 系统内已发布）与剩余总额
+ */
+export function calculateWorkspaceContractOverview(state: State): WorkspaceContractOverview {
+  const projects = state?.projects || [];
+  let totalContract = 0;
+  let totalAllocated = 0;
+  let totalRemaining = 0;
+  let totalHistoryCompleted = 0;
+  let totalPublished = 0;
+  let totalDraft = 0;
+  let activeProjects = 0;
+
+  for (const project of projects) {
+    if (project.status === 'active') activeProjects++;
+    const contract = project.contract || 0;
+    const detail = projectAllocDetail(state, project.id);
+    const historyCompleted = detail?.historyCompletedAmount || 0;
+    const published = detail?.publishedAmount || 0;
+    const draft = detail?.draftAmount || 0;
+    const allocated = historyCompleted + published;
+    const remaining = Math.max(0, contract - allocated);
+
+    totalContract += contract;
+    totalHistoryCompleted += historyCompleted;
+    totalPublished += published;
+    totalDraft += draft;
+    totalAllocated += allocated;
+    totalRemaining += remaining;
+  }
+
+  const allocatedRateBps = totalContract > 0
+    ? Math.min(SCALE, Math.round((totalAllocated / totalContract) * SCALE))
+    : 0;
+  const remainingRateBps = totalContract > 0
+    ? Math.max(0, Math.min(SCALE, Math.round((totalRemaining / totalContract) * SCALE)))
+    : 0;
+
+  return {
+    totalProjects: projects.length,
+    activeProjects,
+    totalContract,
+    totalAllocated,
+    totalRemaining,
+    totalHistoryCompleted,
+    totalPublished,
+    totalDraft,
+    allocatedRateBps,
+    remainingRateBps,
+  };
+}
+
 export function getMonthsBetween(startMonth: string, endMonth: string): string[] {
   if (!monthValid(startMonth) || !monthValid(endMonth)) return [];
   const [sY, sM] = startMonth.split('-').map(Number);
@@ -2531,8 +2596,8 @@ export function parseAndValidateBackupJson(jsonStr: string): BackupData {
 // -------------------------------------------------------------
 // 系统版本、更新历史与开发作者
 // -------------------------------------------------------------
-export const APP_VERSION = '0.7.13';
-export const APP_BUILD = '20261120';
+export const APP_VERSION = '0.7.14';
+export const APP_BUILD = '20261216';
 export const APP_AUTHOR = 'TOPFIRE 研发团队';
 export const APP_CONTACT = 'phudoncou@outlook.com';
 
@@ -2694,6 +2759,19 @@ export type VersionUpdate = {
 };
 
 export const UPDATE_HISTORY: VersionUpdate[] = [
+  {
+    version: 'v0.7.14',
+    date: '2026-12-16',
+    tag: '功能增强',
+    title: '全景总览驾驶舱新增合同总额、已分配总额与剩余总额三核指标总览',
+    items: [
+      '【新增全工作区合同额度汇总引擎】在核心层新增 calculateWorkspaceContractOverview，精准统计全部项目的合同总额、已分配总额（历史已完成 + 系统内已发布累计，草稿隔离不误计）与剩余总额及对应百分比。',
+      '【综合管理工作区全景总览驾驶舱升级】驾驶舱指标区升级为均衡的 3×2 六宫格布局，首行醒目展示“合同总额”、“已分配总额”（含占比及历史已完成标注）与“剩余总额”（含剩余占比及草稿待发标注），次行保留执行中项目、本月已发布绩点与团队部门成员。',
+      '【核算员工作区全景总览驾驶舱联动同步】AuditorDashboardView 接入已导入数据包，调用部门合同汇总引擎计算合同总额、已分配总额与剩余总额，与“全景合同矩阵”数据 100% 口径一致，无导入包时自动回退工作区统计。',
+      '【官网交互预览与单元测试同步更新】官网产品预览同步升级为 3×2 六宫格双语展示，并新增工作区合同额度汇总专项单元测试（49/49 项全量通过）。',
+      '【四格式离线客户端同步打包至 v0.7.14】发布 EXE 安装向导、MSI 企业安装包、Portable 单文件便携版与 ZIP 绿色压缩包，并同步更新 GitHub Pages。'
+    ]
+  },
   {
     version: 'v0.7.13',
     date: '2026-11-20',

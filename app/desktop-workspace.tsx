@@ -87,7 +87,9 @@ import {
 } from 'recharts';
 import {
   DEFAULT_GROUPS,
+  SCALE,
   calculateStars,
+  calculateWorkspaceContractOverview,
   demoState,
   execute,
   exportEmployeesCsv,
@@ -2000,6 +2002,7 @@ export default function DesktopWorkspace() {
             workspaceType === 'auditor' ? (
               <AuditorDashboardView
                 state={derivedAuditorState}
+                auditorPackages={auditorPackages}
                 onNavigate={setTab}
                 onNavigateDataImport={() => {
                   setTab('auditor');
@@ -5535,11 +5538,13 @@ function TopFiveRankingList({ rows }: { rows: ReturnType<typeof rangeReport> }) 
 // -------------------------------------------------------------
 function AuditorDashboardView({
   state,
+  auditorPackages,
   onNavigate,
   onNavigateDataImport,
   onNavigateRanking,
 }: {
   state: State;
+  auditorPackages?: ProjectMeritPackage[];
   onNavigate: (tab: Tab) => void;
   onNavigateDataImport: () => void;
   onNavigateRanking: () => void;
@@ -5548,6 +5553,38 @@ function AuditorDashboardView({
   const currentRep = report(state, nowMonth());
   const totalScore = total(currentRep.map(row => row.points));
   const starsData = calculateStars(state, { year: nowMonth().slice(0, 4), month: nowMonth() });
+
+  const contractStats = useMemo(() => {
+    if (auditorPackages && auditorPackages.length > 0) {
+      const deptContracts = calculateDepartmentContracts(
+        summarizeAuditorPackages(auditorPackages, state.employees)
+      );
+      const totalContract = Math.round(deptContracts.totalContractWan * 1_000_000);
+      const totalAllocated = Math.round(deptContracts.totalAllocatedWan * 1_000_000);
+      const totalRemaining = Math.round(deptContracts.totalRemainingWan * 1_000_000);
+      const allocatedRateBps = deptContracts.overallAllocatedRateBps;
+      const remainingRateBps = totalContract > 0
+        ? Math.max(0, Math.round((totalRemaining / totalContract) * SCALE))
+        : 0;
+      return {
+        projectCount: deptContracts.totalProjects,
+        totalContract,
+        totalAllocated,
+        totalRemaining,
+        allocatedRateBps,
+        remainingRateBps,
+      };
+    }
+    const overview = calculateWorkspaceContractOverview(state);
+    return {
+      projectCount: overview.totalProjects,
+      totalContract: overview.totalContract,
+      totalAllocated: overview.totalAllocated,
+      totalRemaining: overview.totalRemaining,
+      allocatedRateBps: overview.allocatedRateBps,
+      remainingRateBps: overview.remainingRateBps,
+    };
+  }, [auditorPackages, state]);
 
   return (
     <>
@@ -5577,16 +5614,28 @@ function AuditorDashboardView({
         </div>
       </section>
 
-      <section className="metrics">
+      <section className="metrics dashboard-metrics">
+        <article>
+          <span>合同总额</span>
+          <strong>{wan(contractStats.totalContract)}<i> 万元</i></strong>
+          <small>全部 {contractStats.projectCount} 个项目含税总合同额</small>
+        </article>
+        <article>
+          <span>已分配总额</span>
+          <strong style={{ color: '#15803d' }}>{wan(contractStats.totalAllocated)}<i> 万元</i></strong>
+          <small>占合同总额 {pct(contractStats.allocatedRateBps)}</small>
+        </article>
+        <article>
+          <span>剩余总额</span>
+          <strong style={{ color: contractStats.totalRemaining < 0 ? '#dc2626' : '#b45309' }}>
+            {wan(contractStats.totalRemaining)}<i> 万元</i>
+          </strong>
+          <small>剩余比例 {pct(contractStats.remainingRateBps)}</small>
+        </article>
         <article>
           <span>执行中项目</span>
           <strong>{state.projects.filter(p => p.status === 'active').length}</strong>
           <small>项目库共 {state.projects.length} 项</small>
-        </article>
-        <article>
-          <span>合同总额</span>
-          <strong>{wan(total(state.projects.map(p => p.contract)))}<i> 万元</i></strong>
-          <small>全部项目含税总合同额</small>
         </article>
         <article>
           <span>本月已发布绩点</span>
@@ -6001,6 +6050,7 @@ function DashboardView({
   const currentRep = report(state, nowMonth());
   const totalScore = total(currentRep.map(row => row.points));
   const starsData = calculateStars(state, { year: nowMonth().slice(0, 4), month: nowMonth() });
+  const contractStats = calculateWorkspaceContractOverview(state);
 
   return (
     <>
@@ -6035,16 +6085,32 @@ function DashboardView({
         </div>
       </section>
 
-      <section className="metrics">
+      <section className="metrics dashboard-metrics">
+        <article>
+          <span>合同总额</span>
+          <strong>{wan(contractStats.totalContract)}<i> 万元</i></strong>
+          <small>全部 {state.projects.length} 个项目含税总合同额</small>
+        </article>
+        <article>
+          <span>已分配总额</span>
+          <strong style={{ color: '#15803d' }}>{wan(contractStats.totalAllocated)}<i> 万元</i></strong>
+          <small>
+            占合同总额 {pct(contractStats.allocatedRateBps)}
+            {contractStats.totalHistoryCompleted > 0 ? ` · 含历史 ${wan(contractStats.totalHistoryCompleted)} 万` : ''}
+          </small>
+        </article>
+        <article>
+          <span>剩余总额</span>
+          <strong style={{ color: '#b45309' }}>{wan(contractStats.totalRemaining)}<i> 万元</i></strong>
+          <small>
+            剩余比例 {pct(contractStats.remainingRateBps)}
+            {contractStats.totalDraft > 0 ? ` · 草稿待发 ${wan(contractStats.totalDraft)} 万` : ''}
+          </small>
+        </article>
         <article>
           <span>执行中项目</span>
           <strong>{state.projects.filter(p => p.status === 'active').length}</strong>
           <small>项目库共 {state.projects.length} 项</small>
-        </article>
-        <article>
-          <span>合同总额</span>
-          <strong>{wan(total(state.projects.map(p => p.contract)))}<i> 万元</i></strong>
-          <small>全部项目含税总合同额</small>
         </article>
         <article>
           <span>本月已发布绩点</span>

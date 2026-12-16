@@ -769,14 +769,24 @@ export function OfficialLandingPage({ onLaunchDemo }: OfficialLandingPageProps) 
 
                             <div className="hj-real-metrics-row">
                               <div className="hj-real-metric-item">
+                                <span>{isEn ? 'Total Contract Value' : '合同总额'}</span>
+                                <strong>{isEn ? '¥12.80 M' : '1,280.00 万元'}</strong>
+                                <small>{isEn ? 'Gross contract value of 8 projects' : '全部 8 个项目含税总合同额'}</small>
+                              </div>
+                              <div className="hj-real-metric-item">
+                                <span>{isEn ? 'Total Allocated' : '已分配总额'}</span>
+                                <strong style={{ color: '#15803d' }}>{isEn ? '¥4.63 M' : '462.50 万元'}</strong>
+                                <small>{isEn ? '36.13% of total contract' : '占合同总额 36.13%'}</small>
+                              </div>
+                              <div className="hj-real-metric-item">
+                                <span>{isEn ? 'Total Remaining' : '剩余总额'}</span>
+                                <strong style={{ color: '#b45309' }}>{isEn ? '¥8.18 M' : '817.50 万元'}</strong>
+                                <small>{isEn ? '63.87% remaining quota' : '剩余比例 63.87%'}</small>
+                              </div>
+                              <div className="hj-real-metric-item">
                                 <span>{isEn ? 'Active Projects' : '执行中项目'}</span>
                                 <strong>8</strong>
                                 <small>{isEn ? '8 Projects in repository' : '项目库共 8 项'}</small>
-                              </div>
-                              <div className="hj-real-metric-item">
-                                <span>{isEn ? 'Total Contract Value' : '合同总额'}</span>
-                                <strong>{isEn ? '¥12.80 M' : '1,280.00 万元'}</strong>
-                                <small>{isEn ? 'Gross contract value' : '全部项目含税总合同额'}</small>
                               </div>
                               <div className="hj-real-metric-item">
                                 <span>{isEn ? 'Published This Month' : '本月已发布绩点'}</span>

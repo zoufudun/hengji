@@ -76,7 +76,7 @@ async function main() {
   const token = await getGitHubToken();
   const repo = 'zoufudun/hengji';
   const pkg = JSON.parse(fs.readFileSync(path.resolve('package.json'), 'utf8'));
-  const ver = pkg.version || '0.7.13';
+  const ver = pkg.version || '0.7.14';
   const tag = `v${ver}`;
   const headers = {
     'Authorization': `token ${token}`,
@@ -95,8 +95,8 @@ async function main() {
     const createBody = {
       tag_name: tag,
       target_commitish: 'main',
-      name: `v${ver}: 修复核算员总表“查看明细”具体细目下钻与联动跳转、白屏保护及多周期按月数据包流转`,
-      body: `## 衡绩员工绩点考核系统 v${ver}\n\n### 💡 核心修复与体验升级说明：\n1. **修复核算员“查看明细”居中弹窗与具体绩效分配细目下钻**：\n   - 补全 \`.modal-mask\` 与 \`.modal-container\` 固定居中弹窗样式，点击全员跨项目绩效总表（标准视图与多月平铺矩阵）中的“查看明细”立即居中弹出员工全景档案；\n   - 档案首屏新增逐月、逐项目**具体绩效分配细目流水表**（含考核月份、工作令号、项目名称、当月分润比例、获得绩点、折合金额、工作履职内容及合计行），支持“当前所选周期”与“全周期全部细目”切换及单人细目 CSV 导出；\n2. **一键转到【全量明细流水】页按工号筛选与快速返回**：\n   - 下钻档案新增“转到【全量明细流水】页查看”按钮，自动按工号/姓名过滤展示该员工全部细目流水（顶部提供筛选提示栏与一键返回总表按钮）；\n3. **修复综合管理切换核算员导出数据包报错与白屏保护**：\n   - 修正工作区切换及导出流程中 \`exportProjectMeritPackage\` 的参数签名错误，集成 \`Badge\` 组件与 \`SafeAuditorBoundary\` 错误边界保护；\n4. **延续按月/完整数据包导出与多周期合并能力**：\n   - 支持按月导出与完整导出项目数据包，核算员多包合并严格基于“员工工号 + 月份”归集，支持按月/季度/年度/全周期及所有月份平铺矩阵自由切换；\n5. **四大离线客户端分发包同步更新**：\n   - **EXE 安装版**：\`hengji-${ver}.exe\`（NSIS 标准交互安装向导，支持平滑升级）；\n   - **MSI 企业级包**：\`hengji-${ver}.msi\`（Windows Installer 标准包，支持自定义非系统盘）；\n   - **Portable 便携单文件**：\`hengji-portable-${ver}.exe\`（绿色免安装单文件版）；\n   - **ZIP 绿色压缩包**：\`hengji-${ver}.zip\`（解压即用免安装包）。`,
+      name: `v${ver}: 全景总览驾驶舱新增合同总额、已分配总额与剩余总额三核指标总览`,
+      body: `## 衡绩员工绩点考核系统 v${ver}\n\n### 💡 本次版本亮点与功能升级：\n1. **全景总览驾驶舱 3×2 六宫格升级**：\n   - **综合管理工作区（DashboardView）**与**核算员工作区（AuditorDashboardView）**驾驶舱指标区全面升级为 3×2 六宫格；\n   - 首行直观展示 **合同总额**、**已分配总额**（附带占合同总额比例与历史已完成金额提示）及 **剩余总额**（附带剩余比例与草稿待发金额提示），次行保留执行中项目、本月已发布绩点与团队部门成员；\n2. **核心层新增全工作区合同额度汇总引擎（\`calculateWorkspaceContractOverview\`）**：\n   - 严格区分已生效分配（历史已完成 + 系统已发布月度计划）与未发布草稿，精准核算全库剩余额度，杜绝草稿误计入已分配；\n3. **核算员驾驶舱与全景合同矩阵口径完全一致**：\n   - 核算员在导入项目数据包后，驾驶舱直接复用 \`calculateDepartmentContracts\` 统计口径，无导入包时自动回退工作区汇总统计；\n4. **四大离线客户端分发包同步更新**：\n   - **EXE 安装版**：\`hengji-${ver}.exe\`（NSIS 标准交互安装向导，支持平滑升级）；\n   - **MSI 企业级包**：\`hengji-${ver}.msi\`（Windows Installer 标准包，支持自定义非系统盘）；\n   - **Portable 便携单文件**：\`hengji-portable-${ver}.exe\`（绿色免安装单文件版）；\n   - **ZIP 绿色压缩包**：\`hengji-${ver}.zip\`（解压即用免安装包）。`,
       draft: false,
       prerelease: false
     };

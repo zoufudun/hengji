@@ -142,6 +142,7 @@ main { grid-column: 2; min-width: 0; }
 
 /* Metrics */
 .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 18px 0; }
+.metrics.dashboard-metrics { grid-template-columns: repeat(3, 1fr); }
 .metrics article {
   background: #fff; border: 1px solid #e1e7e3; border-radius: 12px;
   padding: 18px 20px; transition: transform .15s ease;
@@ -801,7 +802,7 @@ tr:hover td { background: #fafcfb; }
 @media (max-width: 1200px) {
   .page { padding: 20px; }
   .hero { grid-template-columns: 1fr; }
-  .metrics { grid-template-columns: 1fr 1fr; }
+  .metrics, .metrics.dashboard-metrics { grid-template-columns: 1fr 1fr; }
   .split { grid-template-columns: 1fr; }
   .podium-grid { grid-template-columns: 1fr; }
 }
@@ -3869,10 +3870,10 @@ button:disabled{opacity:.55;cursor:not-allowed}
   color: #d7ebe2;
 }
 
-/* 复刻 DashboardView 的 .metrics 四宫格 */
+/* 复刻 DashboardView 的 .metrics 六宫格 (3×2) */
 .hj-real-metrics-row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
 }
 

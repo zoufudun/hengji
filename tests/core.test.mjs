@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   allocate,
   calculateStars,
+  calculateWorkspaceContractOverview,
   demoState,
   execute,
   exportEmployeesCsv,
@@ -1167,10 +1168,10 @@ test('企业级全量灾备数据 AES-256-GCM 加密导出与权限口令解密�
   assert.equal(legacyDecrypted.state.projects.length, state.projects.length);
 
   // 6. 版本号与更新历史验证
-  assert.equal(APP_VERSION, '0.7.13');
-  assert.ok(UPDATE_HISTORY.length >= 22);
-  assert.equal(UPDATE_HISTORY[0].version, 'v0.7.13');
-  assert.ok(UPDATE_HISTORY[0].items.some(it => it.includes('查看明细') || it.includes('细目') || it.includes('核算员')));
+  assert.equal(APP_VERSION, '0.7.14');
+  assert.ok(UPDATE_HISTORY.length >= 23);
+  assert.equal(UPDATE_HISTORY[0].version, 'v0.7.14');
+  assert.ok(UPDATE_HISTORY[0].items.some(it => it.includes('合同总额') || it.includes('已分配总额') || it.includes('剩余总额')));
 });
 
 test('月底分配全项目当月集中透视、每个项目月分配批量修改与一键批量发布/撤回', () => {
@@ -1360,6 +1361,115 @@ test('在线版本更新检测与 Semver 语义化版本比对正确', async () 
   const result = await checkAppUpdate('0.7.5');
   assert.ok(result.checkedAt);
   assert.equal(result.currentVersion, '0.7.5');
+});
+
+test('全景总览驾驶舱工作区合同总额、已分配总额与剩余总额计算准确', () => {
+  // 1. 空工作区全为 0
+  const emptyOverview = calculateWorkspaceContractOverview({
+    employees: [],
+    projects: [],
+    plans: [],
+    audit: [],
+  });
+  assert.equal(emptyOverview.totalProjects, 0);
+  assert.equal(emptyOverview.totalContract, 0);
+  assert.equal(emptyOverview.totalAllocated, 0);
+  assert.equal(emptyOverview.totalRemaining, 0);
+  assert.equal(emptyOverview.allocatedRateBps, 0);
+  assert.equal(emptyOverview.remainingRateBps, 0);
+
+  // 2. 普通项目：含已发布 + 草稿（草稿不应计入已分配总额）
+  const baseState = {
+    employees: [
+      { id: 'admin', name: '管理员', department: '综合部', email: '', role: 'admin', active: true },
+      { id: 'e1', name: '张三', department: '研发部', email: '', role: 'member', active: true },
+      { id: 'e2', name: '李四', department: '研发部', email: '', role: 'member', active: true },
+    ],
+    projects: [
+      {
+        id: 'p_normal',
+        code: 'P-01',
+        name: '普通研发项目',
+        client: '客户A',
+        contract: 100_000_000, // 100 万元
+        owner: 'e1',
+        start: '2026-01',
+        end: '2026-12',
+        status: 'active',
+        members: ['e1', 'e2'],
+      },
+      {
+        id: 'p_hist',
+        code: 'P-02',
+        name: '跨年度历史项目',
+        client: '客户B',
+        contract: 200_000_000, // 200 万元
+        owner: 'e1',
+        start: '2025-01',
+        end: '2026-12',
+        status: 'active',
+        members: ['e1', 'e2'],
+        historyCompletedAmount: 80_000_000, // 历史已完成 80 万元
+        historyCompletedRate: 4000, // 40%
+      },
+    ],
+    plans: [
+      {
+        id: 'plan_pub_1',
+        projectId: 'p_normal',
+        month: '2026-01',
+        budget: 2500, // 25% -> 25 万元
+        status: 'published',
+        note: '已发布一期',
+        entries: [
+          { employeeId: 'e1', rate: 6000 },
+          { employeeId: 'e2', rate: 4000 },
+        ],
+      },
+      {
+        id: 'plan_draft_1',
+        projectId: 'p_normal',
+        month: '2026-02',
+        budget: 1500, // 15% -> 15 万元（草稿，不应计入已分配总额）
+        status: 'draft',
+        note: '草稿二期',
+        entries: [
+          { employeeId: 'e1', rate: 5000 },
+          { employeeId: 'e2', rate: 5000 },
+        ],
+      },
+      {
+        id: 'plan_hist_pub',
+        projectId: 'p_hist',
+        month: '2026-01',
+        budget: 1000, // 10% -> 20 万元
+        status: 'published',
+        note: '系统已发布一期',
+        entries: [
+          { employeeId: 'e1', rate: 5000 },
+          { employeeId: 'e2', rate: 5000 },
+        ],
+      },
+    ],
+    audit: [],
+  };
+
+  const overview = calculateWorkspaceContractOverview(baseState);
+  assert.equal(overview.totalProjects, 2);
+  assert.equal(overview.activeProjects, 2);
+  // 合同总额 = 100 + 200 = 300 万元
+  assert.equal(overview.totalContract, 300_000_000);
+  // 历史已完成 = 80 万元；系统已发布 = 25 + 20 = 45 万元；草稿 = 15 万元
+  assert.equal(overview.totalHistoryCompleted, 80_000_000);
+  assert.equal(overview.totalPublished, 45_000_000);
+  assert.equal(overview.totalDraft, 15_000_000);
+  // 已分配总额 = history + published = 125 万元
+  assert.equal(overview.totalAllocated, 125_000_000);
+  // 剩余总额 = 300 - 125 = 175 万元
+  assert.equal(overview.totalRemaining, 175_000_000);
+  assert.equal(overview.totalAllocated + overview.totalRemaining, overview.totalContract);
+  assert.equal(overview.allocatedRateBps, 4167);
+  assert.equal(overview.remainingRateBps, 5833);
 });
 
 
