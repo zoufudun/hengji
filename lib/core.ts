@@ -2596,8 +2596,8 @@ export function parseAndValidateBackupJson(jsonStr: string): BackupData {
 // -------------------------------------------------------------
 // 系统版本、更新历史与开发作者
 // -------------------------------------------------------------
-export const APP_VERSION = '0.7.14';
-export const APP_BUILD = '20261216';
+export const APP_VERSION = '0.7.15';
+export const APP_BUILD = '20261221';
 export const APP_AUTHOR = 'TOPFIRE 研发团队';
 export const APP_CONTACT = 'phudoncou@outlook.com';
 
@@ -2759,6 +2759,18 @@ export type VersionUpdate = {
 };
 
 export const UPDATE_HISTORY: VersionUpdate[] = [
+  {
+    version: 'v0.7.15',
+    date: '2026-12-21',
+    tag: '功能增强',
+    title: '核算员汇总导出支持按月份筛选导出四大 CSV 报表',
+    items: [
+      '【新增导出月份筛选器】在核算员工作区「核算成果导出与全量归档」标题栏右侧增加「CSV 导出月份」下拉选择器，默认选中全部月份，并自动倒序展示已载入数据包中的全部可用月份及当前筛选范围内的明细笔数、涉及人数。',
+      '【四大 CSV 报表联动按月导出】全员跨项目绩点汇总表、全部门合同额度对照表、全项目全员二维透视矩阵及全量绩点分配流水明细均复用 summarizeAuditorPackages 按月汇总计算，导出按钮文案、文件名（如 _2026-04_）与提示信息自动标注所选月份。',
+      '【智能回退与全量归档保护】移除或清空数据包导致当前所选月份不存在时自动回退为全部月份；核算汇总完整总包归档 (JSON) 始终打包全部月份原始数据以便完整恢复，防止误选单月导致备份缺失。',
+      '【四格式离线客户端同步打包至 v0.7.15】发布 EXE 安装向导、MSI 企业安装包、Portable 单文件便携版与 ZIP 绿色压缩包，并同步更新 GitHub Pages。'
+    ]
+  },
   {
     version: 'v0.7.14',
     date: '2026-12-16',

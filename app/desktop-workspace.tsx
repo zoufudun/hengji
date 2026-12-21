@@ -5735,12 +5735,28 @@ function AuditorDataIoView({
   setNotice: (msg: string) => void;
 }) {
   const [isDragging, setIsDragging] = useState(false);
+  const [exportMonth, setExportMonth] = useState<string>('all');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const employees = state?.employees || [];
-  const summary = useMemo(() => {
+  const fullSummary = useMemo(() => {
     return summarizeAuditorPackages(auditorPackages, employees);
   }, [auditorPackages, employees]);
+
+  const availableMonths = fullSummary.overview.availableMonths || [];
+  const activeExportMonth =
+    exportMonth !== 'all' && availableMonths.includes(exportMonth) ? exportMonth : 'all';
+
+  const summary = useMemo(() => {
+    if (activeExportMonth === 'all') return fullSummary;
+    return summarizeAuditorPackages(auditorPackages, employees, {
+      periodType: 'month',
+      periodValue: activeExportMonth,
+    });
+  }, [activeExportMonth, fullSummary, auditorPackages, employees]);
+
+  const exportPeriodTag = activeExportMonth === 'all' ? '全周期' : activeExportMonth;
+  const exportPeriodLabel = activeExportMonth === 'all' ? '全部月份' : activeExportMonth;
 
   const deptContracts = useMemo(() => {
     return calculateDepartmentContracts(summary);
@@ -5748,26 +5764,26 @@ function AuditorDataIoView({
 
   const handleExportEmployeesCsv = async () => {
     const csv = exportAuditorEmployeesCsv(summary);
-    await triggerDownload(csv, `衡绩_全员跨项目绩点汇总表_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
-    setNotice('全员跨项目绩点汇总表 CSV 导出成功');
+    await triggerDownload(csv, `衡绩_全员跨项目绩点汇总表_${exportPeriodTag}_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
+    setNotice(`全员跨项目绩点汇总表（${exportPeriodLabel}）CSV 导出成功`);
   };
 
   const handleExportProjectsCsv = async () => {
     const csv = exportAuditorProjectsCsv(summary);
-    await triggerDownload(csv, `衡绩_全部门合同额度对照表_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
-    setNotice('全部门合同额度对照表 CSV 导出成功');
+    await triggerDownload(csv, `衡绩_全部门合同额度对照表_${exportPeriodTag}_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
+    setNotice(`全部门合同额度对照表（${exportPeriodLabel}）CSV 导出成功`);
   };
 
   const handleExportMatrixCsv = async () => {
     const csv = exportAuditorMatrixCsv(summary);
-    await triggerDownload(csv, `衡绩_全项目全员二维透视矩阵_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
-    setNotice('全项目全员二维透视矩阵 CSV 导出成功');
+    await triggerDownload(csv, `衡绩_全项目全员二维透视矩阵_${exportPeriodTag}_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
+    setNotice(`全项目全员二维透视矩阵（${exportPeriodLabel}）CSV 导出成功`);
   };
 
   const handleExportDetailsCsv = async () => {
     const csv = exportAuditorDetailsCsv(summary);
-    await triggerDownload(csv, `衡绩_全量绩点分配流水明细_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
-    setNotice('全量明细流水 CSV 导出成功');
+    await triggerDownload(csv, `衡绩_全量绩点分配流水明细_${exportPeriodTag}_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv');
+    setNotice(`绩点分配流水明细（${exportPeriodLabel}）CSV 导出成功`);
   };
 
   return (
@@ -5935,9 +5951,58 @@ function AuditorDataIoView({
           gap: '16px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Download size={18} color="#0284c7" />
-          <strong style={{ fontSize: '16px', color: '#0f172a' }}>核算成果导出与全量归档（全量以万元为标准单位）</strong>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Download size={18} color="#0284c7" />
+            <strong style={{ fontSize: '16px', color: '#0f172a' }}>核算成果导出与全量归档（全量以万元为标准单位）</strong>
+          </div>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              background: '#f8fafc',
+              border: '1px solid #cbd5e1',
+              borderRadius: '10px',
+              padding: '6px 12px',
+              flexWrap: 'wrap',
+            }}
+          >
+            <Calendar size={15} color="#0284c7" />
+            <label htmlFor="auditor-export-month-select" style={{ fontSize: '12.5px', fontWeight: 600, color: '#334155', whiteSpace: 'nowrap' }}>
+              CSV 导出月份
+            </label>
+            <select
+              id="auditor-export-month-select"
+              value={activeExportMonth}
+              onChange={e => setExportMonth(e.target.value)}
+              disabled={availableMonths.length === 0}
+              style={{
+                fontSize: '12.5px',
+                fontWeight: 600,
+                color: '#0f172a',
+                background: '#ffffff',
+                border: '1px solid #cbd5e1',
+                borderRadius: '6px',
+                padding: '4px 10px',
+                cursor: availableMonths.length === 0 ? 'not-allowed' : 'pointer',
+              }}
+            >
+              <option value="all">
+                全部月份{availableMonths.length > 0 ? `（共 ${availableMonths.length} 个月）` : ''}
+              </option>
+              {[...availableMonths].reverse().map(m => (
+                <option key={m} value={m}>
+                  {m}
+                </option>
+              ))}
+            </select>
+            {availableMonths.length > 0 && (
+              <span style={{ fontSize: '12px', color: '#64748b', whiteSpace: 'nowrap' }}>
+                {summary.allDetails.length} 笔明细 · {summary.employeeSummaries.length} 人
+              </span>
+            )}
+          </div>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '14px' }}>
@@ -5954,7 +6019,7 @@ function AuditorDataIoView({
               style={{ alignSelf: 'flex-start', padding: '6px 14px', fontSize: '12.5px' }}
               onClick={handleExportEmployeesCsv}
             >
-              <Download size={14} /> 导出汇总表 CSV
+              <Download size={14} /> {activeExportMonth === 'all' ? '导出汇总表 CSV' : `导出汇总表 (${activeExportMonth})`}
             </button>
           </div>
 
@@ -5971,7 +6036,7 @@ function AuditorDataIoView({
               style={{ alignSelf: 'flex-start', padding: '6px 14px', fontSize: '12.5px' }}
               onClick={handleExportProjectsCsv}
             >
-              <Download size={14} /> 导出额度表 CSV
+              <Download size={14} /> {activeExportMonth === 'all' ? '导出额度表 CSV' : `导出额度表 (${activeExportMonth})`}
             </button>
           </div>
 
@@ -5988,7 +6053,7 @@ function AuditorDataIoView({
               style={{ alignSelf: 'flex-start', padding: '6px 14px', fontSize: '12.5px' }}
               onClick={handleExportMatrixCsv}
             >
-              <Download size={14} /> 导出透视矩阵 CSV
+              <Download size={14} /> {activeExportMonth === 'all' ? '导出透视矩阵 CSV' : `导出透视矩阵 (${activeExportMonth})`}
             </button>
           </div>
 
@@ -6005,7 +6070,7 @@ function AuditorDataIoView({
               style={{ alignSelf: 'flex-start', padding: '6px 14px', fontSize: '12.5px' }}
               onClick={handleExportDetailsCsv}
             >
-              <Download size={14} /> 导出流水明细 CSV
+              <Download size={14} /> {activeExportMonth === 'all' ? '导出流水明细 CSV' : `导出流水明细 (${activeExportMonth})`}
             </button>
           </div>
 
@@ -6013,7 +6078,7 @@ function AuditorDataIoView({
             <div>
               <div style={{ fontWeight: 700, color: '#065f46', fontSize: '14.5px' }}>📦 核算汇总完整总包归档 (JSON)</div>
               <div style={{ fontSize: '12.5px', color: '#166534', marginTop: '4px' }}>
-                一键打包全部项目的原始数据包集合、跨项目全员求和档案、合同额度大盘与透视矩阵。可直接发给部门分管领导查阅，或在任意电脑上的衡绩核算员工作区中直接重新导入恢复。
+                一键打包全部项目的原始数据包集合、跨项目全员求和档案、合同额度大盘与透视矩阵（始终包含全部月份原始数据以便完整恢复）。可直接发给部门分管领导查阅，或在任意电脑上的衡绩核算员工作区中直接重新导入恢复。
               </div>
             </div>
             <button
